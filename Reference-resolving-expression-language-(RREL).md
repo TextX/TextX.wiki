@@ -28,7 +28,8 @@ Package:
         connections*=Connection
     '}'
 ComponentType:
-    'component' name=ID 'extends' extends*=[ComponentType|FQN|^packages*.component_types] '{'
+    'component' name=ID 'extends' 
+        extends*=[ComponentType|FQN|^packages*.component_types] '{'
         compartments*=Compartment
         slots*=Slot
     '}'
