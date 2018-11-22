@@ -1,0 +1,154 @@
+This proposal is for specifying the reference resolving using declarative
+expression language (DSL). It would be an addition to the current way to define
+reference resolving in Python code. The purpose would be to make things simpler
+for the user by allowing specification of reference resolving/scoping as a part
+of the grammar. Still, for complex cases user could resort to Python to define
+custom resolver. This would adhere to "make simple things simple and hard things
+possible".
+
+This is still very much a work in progress. We should discuss this ideas and
+provide more examples with various use-cases. The ideas is to cover as much
+cases as we can with yet a simple and consistent language which will give us
+stability in the long run while enabling to change internal implementation
+without influence to the users.
+
+Here we start with an example based on some of the current unit tests for scoping.
+
+```
+Model:
+    packages+=Package
+    components*=Component
+    connections*=Connection
+;
+Package:
+    'package' name=ID '{'
+        packages*=Package
+        component_types*=ComponentType
+        components*=Component
+        connections*=Connection
+    '}'
+ComponentType:
+    'component' name=ID 'extends' extends*=[ComponentType|FQN|^packages*.component_types] '{'
+        compartments*=Compartment
+        slots*=Slot
+    '}'
+Compartment:
+    'compartment' name=ID '{'
+        'attribute' attributes*=Attribute
+    '}'
+Attribute: 'attribute' name=ID ':' type=ID
+Slot: SlotIn | SlotOut;
+SlotIn: 'input' 'slot' name=ID;
+SlotOut: 'output' 'slot' name=ID;
+    
+Component: name=ID type=[ComponentType|FQN|packages*.component_types]
+
+Connection: 'connect' slot_from=[SlotOut|FQN] 'to' slot_to=[SlotIn|FQN]
+    
+// This would be a new block introduced as a convenience 
+// to be able to bind resolving expressions to rule attributes
+// using wildcards
+references
+Connection.*: ^packages*.component_types.slots;
+```
+
+The first part of this proposal is to extend the current [link rule
+reference](http://www.igordejanovic.net/textX/stable/grammar/#references) with a
+third optional part where a reference resolving expresssion would be given.
+
+In the previous example you can see the expression in `ComponentType.extends`
+for example.
+
+The idea is to support all current builtin scoping providers (e.g. `FQN`,
+`RelativeName` etc.) while the user would have to resort to Python only to
+support some very specific cases or referring to models not handled by textX.
+
+# Reference resolving expression language (RREL)
+
+Each reference in the model forms a dot separated name, match by the second part
+of the grammar reference, where a plain ID is just a special case. For example,
+a reference could be `package1.component4` or just `component4`. We could further
+generalize this by saying that a reference is a sequence of names where a plain
+ID is just a sequence of length 1. It doesn't have to be a dot separated. A user
+could provide a match (like `FQN` in the above example) and a match processor to
+convert the matched string to a sequence of names. But for simplicity sake in
+this text we assume that the name is a dot separated string which consists of
+name parts separated with dots.
+
+
+For reference resolving as an input we have:
+- Dot separated name where ID is a special case
+- RREL expression
+
+We evaluate RREL expression using the name in the process and we yield referenced
+object or an error.
+
+## RREL operators
+
+Reference resolving expression language (RREL) consists of several operators:
+- `.` Dot navigation. Search for the attribute in the current AST context. Can
+  be used for navigation up the parent chain, e.g. `.` is this object, `..` is
+  parent, `...` is a parent of a parent. If the expression starts with a `.`
+  than we have a relative path starting from the current AST context. Otherwise
+  we have an absolute path starting from the root of the model unless `^` is
+  used (see below). For example, `.a.b` means search for `a` attribute at the
+  current level (`.`) and than search for `b` attribute. Expression `a.b` would
+  search starting from the root of the model.
+- `parent(TYPE)` - navigate up the parent chain until the exact type is found.
+- `~` - Do not consume name part but iterate over all in the collections in
+  order. This is a marker applied to a path element to inform resolver that the
+  current collection should not be searched by the current name part but that
+  all elements should be processed. See how `extends` is using this in the
+  example above to search in all super-components in order of definition.
+- `*` - Repeat/expand. Used in expansion step to expand sub-expression by 0+
+  times. First expansion tried will be 0, than once, then twice etc.
+- `^` - Bottom-up search. This operator specifies that the given path should be
+  expanded bottom-up, up the parent chain. The search should start at the
+  current AST context and go up the parent chain for the number of components in
+  the current expanded path. Than the match should be tried. See the components
+  example above using `^` in `extends`. For example, `^a.b.c` would start from
+  the current AST level and go to the parent of the parent, search there for
+  `a`, than would search for `b` in the context of the previous AST search
+  result, and finally would search for attribute `c`.
+- `,` - Defines a sequence, i.e. a sequence of RREL expressions which should
+  tried in order.
+  
+Priorities from highest to lowest: `~`, `*`, `.`, `^`, `,`
+
+## RREL evaluation
+
+Evaluation goes like this:
+1. Expand the expression. Expand `*` starting from 0 times.
+2. Match/navigate the expression (consume part names in the process)
+3. Repeat
+
+Due to expansion of `*` for now we should prohibit using of `*` more than once.
+
+The process stops when either:
+- all possibilities are exhausted and we haven't find anything -> error.
+- in `*` we came to a situation where we consume all part names before we
+  finished with the RREL expression -> error.
+- We have consumed all path name elements, finished with RREL expression and
+  found the object. If the type is not the same as the type given in the grammar
+  reference we report an error, else we found our object.
+
+
+## RREL processing
+
+RREL expression are parsed when the grammar is loaded and transformed to AST
+consisting of RREL operator nodes (each node could be an instance of `RREL`
+prefixed class, e.g `RRELSequence`). The expressions ASTs are stateless and thus
+it is an important possibility to define the same expression for multiple
+attributes by using wildcard as the same expression tree would be used for the
+evaluation.
+
+In the process of evaluation the root of the expression tree is given the
+sequence of part names and the current context which represent the parent object
+of the reference in the model AST. The evaluation is then carried out by
+recursive calls of the RREL AST nodes. Each node gets the AST context consisting
+of a collection of objects from the model and a current unconsumed part names
+collection, which are the result of the previous operation or, in the case of
+the root expression AST node, an initial input. Each operator object should
+return the next AST context and the unconsumed part of the name. At the end of
+the successful search AST context should be a single object and the names parts
+should be empty.
