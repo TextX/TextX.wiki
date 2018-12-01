@@ -1,3 +1,5 @@
+The discussion on the proposal is located at [issue 111](https://github.com/igordejanovic/textX/issues/111).
+
 This proposal is for specifying the reference resolving using declarative
 expression language (DSL). It would be an addition to the current way to define
 reference resolving in Python code. The purpose would be to make things simpler
