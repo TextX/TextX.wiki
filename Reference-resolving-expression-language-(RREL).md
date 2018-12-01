@@ -130,7 +130,9 @@ Reference resolving expression language (RREL) consists of several operators:
 - `,` - Defines a sequence, i.e. a sequence of RREL expressions which should
   tried in order.
   
-Priorities from highest to lowest: `~`, `*`, `.`, `^`, `,`
+Priorities from highest to lowest: `*`, `.`, `,`.
+
+`~` and `^` are regarded as markers, not operators.
 
 ## RREL evaluation
 
