@@ -98,21 +98,35 @@ Reference resolving expression language (RREL) consists of several operators:
   current level (`.`) and than search for `b` attribute. Expression `a.b` would
   search starting from the root of the model.
 - `parent(TYPE)` - navigate up the parent chain until the exact type is found.
-- `~` - Do not consume name part but iterate over all in the collections in
-  order. This is a marker applied to a path element to inform resolver that the
+- `~` This is a marker applied to a path element to inform resolver that the
   current collection should not be searched by the current name part but that
-  all elements should be processed. See how `extends` is using this in the
-  example above to search in all super-components in order of definition.
+  all elements should be processed. For example, to search for a method in the
+  inheritance hierarchy one would write `~extends*.methods` which (due to `*`,
+  see below) first searches `methods` collection of the current context object,
+  if not found, all elements of the current `extends` collection are iterated in
+  the order of defintion without consuming name part, and then name would be
+  searched in the `methods` collection of each object from the `extends`
+  collection. If not found `*` would expand `extends` to `extends.extends` if
+  possible and the search would continue.
 - `*` - Repeat/expand. Used in expansion step to expand sub-expression by 0+
-  times. First expansion tried will be 0, than once, then twice etc.
+  times. First expansion tried will be 0, than once, then twice etc. For
+  example, `~extends*.methods` would search in `methods` collection in the
+  current context object for the current name part. If not found expansion of
+  `*` would took place and we would search in `~extends.methods` by iterating
+  over `extends` collection without consuming part name (due to `~`) and
+  searching by ref. name part inside `methods` collection of each iterated
+  object. The process would continue (i.e. `~extends.~extends.methods` ...)
+  until no more expansion is possible as we reach the end of inheritance chain.
 - `^` - Bottom-up search. This operator specifies that the given path should be
   expanded bottom-up, up the parent chain. The search should start at the
   current AST context and go up the parent chain for the number of components in
-  the current expanded path. Than the match should be tried. See the components
+  the current expanded path. Then the match should be tried. See the components
   example above using `^` in `extends`. For example, `^a.b.c` would start from
   the current AST level and go to the parent of the parent, search there for
-  `a`, than would search for `b` in the context of the previous AST search
-  result, and finally would search for attribute `c`.
+  `a`, then would search for `b` in the context of the previous AST search
+  result, and finally would search for attribute `c`. `^` is a marker applied to
+  path search subexpression, i.e. it doesn't apply to the whole sequence (see
+  below).
 - `,` - Defines a sequence, i.e. a sequence of RREL expressions which should
   tried in order.
   
