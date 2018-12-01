@@ -169,3 +169,18 @@ the root expression AST node, an initial input. Each operator object should
 return the next AST context and the unconsumed part of the name. At the end of
 the successful search AST context should be a single object and the names parts
 should be empty.
+
+## Using RREL from Python code
+
+RREL expression could be used during registration in place of scoping provider.
+For example:
+
+```Python
+my_meta_model.register_scope_providers({
+        "*.*": scoping_providers.FQN(),
+        "Connection.from_port": "from_inst.component.slots"  # RREL
+        "Connection.to_port": "from_inst.component.slots"      # RREL
+    })
+```
+
+See [this comment](https://github.com/igordejanovic/textX/issues/111#issuecomment-441308211)
