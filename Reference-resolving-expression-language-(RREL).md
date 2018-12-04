@@ -186,3 +186,11 @@ my_meta_model.register_scope_providers({
 ```
 
 See [this comment](https://github.com/igordejanovic/textX/issues/111#issuecomment-441308211)
+
+## Some examples
+
+Here we collect examples/aspects (partly from the unit tests) to decide if they are relevant for a possible 
+first implementation.
+
+
+
