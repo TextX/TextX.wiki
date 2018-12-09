@@ -192,7 +192,7 @@ See [this comment](https://github.com/igordejanovic/textX/issues/111#issuecommen
 Here we collect examples/aspects (partly from the unit tests) to decide if they are relevant for a possible 
 first implementation.
 
-### Example-1
+### Example-1 "method calls with inheritance"
 
 #### Use Cases
 
@@ -285,4 +285,59 @@ FQN for Classes (one line for each grammar, respectively)
     FQN[noskipws]: parts+=ID['.'];
 
 Open: multifile/importURI support
+
+### Example-2 "hierarchical attribute references with arbitrary depth"
+
+#### Grammar
+
+    Model:
+        structs+=Struct
+        instances+=Instance
+        references+=Reference;
+    Struct:
+        'struct' name=ID '{' vals+=Val '}';
+    Val:
+        'val' name=ID (':' type=[Struct])?;
+    Instance:
+        'instance' name=ID (':' type=[Struct])?;
+    Reference:
+        'reference' instance=[Instance] refs+=RefItem;
+    RefItem:
+        '.' valref=[Val];
+
+#### Model
+
+    struct A {
+        val x
+    }
+    struct B {
+        val a: A
+    }
+    struct C {
+        val b: B
+        val a: A
+    }
+    struct D {
+        val c: C
+        val b1: B
+        val a: A
+    }
+
+    instance d: D
+    instance a: A
+
+    reference d.c.b.a.x
+    reference d.b1.a.x
+    reference a.x
+
+#### Non-RREL implementation
+
+Custom scope provider evaluating the list index of the
+current RefItem (the first one is special, else
+use the previous RefItem as start element). See unittest
+test_hierarchical_data_structures_referencing_attributes.py.
+
+#### RREL implementation
+
+Open: maybe with ","
 
