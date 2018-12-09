@@ -352,5 +352,5 @@ Easy: no need for a RefItem.
     Instance:
         'instance' name=ID (':' type=[Struct])?;
     Reference:
-        'reference' instance=[Instance] ref=[Val|FQN|instance.type.vals*];
+        'reference' instance=[Instance] ('.' ref=[Val|FQN|instance.(type.vals)*])?;
     FQN[noskipws]: parts+=ID['.'];
