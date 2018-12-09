@@ -339,5 +339,18 @@ test_hierarchical_data_structures_referencing_attributes.py.
 
 #### RREL implementation
 
-Open: maybe with ","
+Easy: no need for a RefItem. 
 
+    Model:
+        structs+=Struct
+        instances+=Instance
+        references+=Reference;
+    Struct:
+        'struct' name=ID '{' vals+=Val '}';
+    Val:
+        'val' name=ID (':' type=[Struct])?;
+    Instance:
+        'instance' name=ID (':' type=[Struct])?;
+    Reference:
+        'reference' instance=[Instance] ref=[Val|FQN|instance.type.vals*];
+    FQN[noskipws]: parts+=ID['.'];
