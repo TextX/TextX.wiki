@@ -246,7 +246,7 @@ and
     
     Import: 'import' importURI=STRING;
     Comment: /\/\/.*/;    
-    FQN[noskipws]: parts=ID['.'];
+    FQN[noskipws]: parts+=ID['.'];
 
 #### Non-RREL implementation
 
@@ -282,7 +282,7 @@ FQN for Classes (one line for each grammar, respectively)
     
     Import: 'import' importURI=STRING;
     Comment: /\/\/.*/;    
-    FQN[noskipws]: parts=ID['.'];
+    FQN[noskipws]: parts+=ID['.'];
 
 Open: multifile/importURI support
 
