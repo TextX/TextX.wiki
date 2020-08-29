@@ -8,8 +8,8 @@ of the grammar. Still, for complex cases user could resort to Python to define
 custom resolver. This would adhere to "make simple things simple and hard things
 possible".
 
-This is still very much a work in progress. We should discuss this ideas and
-provide more examples with various use-cases. The ideas is to cover as much
+This is still very much a work in progress. We should discuss these ideas and
+provide more examples with various use-cases. The idea is to cover as much
 cases as we can with yet a simple and consistent language which will give us
 stability in the long run while enabling to change internal implementation
 without influence to the users.
@@ -57,7 +57,7 @@ Connection.*: ^packages*.component_types.slots;
 
 The first part of this proposal is to extend the current [link rule
 reference](http://www.igordejanovic.net/textX/stable/grammar/#references) with a
-third optional part where a reference resolving expresssion would be given.
+third optional part where a reference resolving expression would be given.
 
 In the previous example you can see the expression in `ComponentType.extends`
 for example.
@@ -68,7 +68,7 @@ support some very specific cases or referring to models not handled by textX.
 
 # Reference resolving expression language (RREL)
 
-Each reference in the model forms a dot separated name, match by the second part
+Each reference in the model forms a dot separated name, that is matched by the second part
 of the grammar reference, where a plain ID is just a special case. For example,
 a reference could be `package1.component4` or just `component4`. We could further
 generalize this by saying that a reference is a sequence of names where a plain
@@ -104,7 +104,7 @@ Reference resolving expression language (RREL) consists of several operators:
   inheritance hierarchy one would write `~extends*.methods` which (due to `*`,
   see below) first searches `methods` collection of the current context object,
   if not found, all elements of the current `extends` collection are iterated in
-  the order of defintion without consuming name part, and then name would be
+  the order of definition without consuming name part, and then name would be
   searched in the `methods` collection of each object from the `extends`
   collection. If not found `*` would expand `extends` to `extends.extends` if
   possible and the search would continue.
@@ -125,7 +125,7 @@ Reference resolving expression language (RREL) consists of several operators:
   the current AST level and go to the parent of the parent, search there for
   `a`, then would search for `b` in the context of the previous AST search
   result, and finally would search for attribute `c`. `^` is a marker applied to
-  path search subexpression, i.e. it doesn't apply to the whole sequence (see
+  path search sub-expression, i.e. it doesn't apply to the whole sequence (see
   below).
 - `,` - Defines a sequence, i.e. a sequence of RREL expressions which should
   tried in order.
